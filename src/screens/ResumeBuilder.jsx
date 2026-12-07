@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 23424)
-Total output lines: 3355
-
 import { useEffect, useRef, useState } from 'react';
 
 import {
@@ -1369,7 +1366,551 @@ export default function ResumeBuilder({
                 <div className="achievement-certificate-upload">
                   <p>Upload certificates to fill your name, achievements, skills, and other relevant resume information with AI.</p>
                   <input ref={certificateInput} type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" hidden onChange={handleCertificateUpload} />
-                  <div className="achievemen…3424 tokens truncated…ng">
+                  <div className="achievement-certificate-actions">
+                    <button type="button" className="btn btn-primary" disabled={certificateBusy} onClick={() => certificateInput.current?.click()}><Upload size={16} />{certificateBusy ? 'Reading certificates…' : 'Add Certificates'}</button>
+                    <button type="button" className="btn btn-secondary" disabled={certificateBusy} onClick={onOpenVault}><Award size={16} />Choose from Vault</button>
+                  </div>
+                  <small>PDF, PNG, JPG, JPEG, or WebP. Up to 50 MB per document.</small>
+                  {certificateBusy && <p role="status">Uploading and reading your certificates…</p>}
+                  {certificateMessage && <p role="status">{certificateMessage}</p>}
+                  {certificateError && <p role="alert">{certificateError}</p>}
+                </div>
+                {resume.achievements.map(
+                  (achievement, index) => (
+                    <div
+                      className="skill-editor-row"
+                      key={index}
+                    >
+                      <input
+                        value={achievement}
+                        onChange={(event) => {
+                          setResume(
+                            (current) => ({
+                              ...current,
+                              achievements:
+                                current.achievements.map(
+                                  (
+                                    item,
+                                    itemIndex
+                                  ) =>
+                                    itemIndex ===
+                                    index
+                                      ? event
+                                          .target
+                                          .value
+                                      : item
+                                ),
+                            })
+                          );
+
+                          setSaved(false);
+                        }}
+                      />
+
+                      <button
+                        className="delete-item-btn"
+                        type="button"
+                        onClick={() => {
+                          setResume(
+                            (current) => ({
+                              ...current,
+                              achievements:
+                                current.achievements.filter(
+                                  (
+                                    _,
+                                    itemIndex
+                                  ) =>
+                                    itemIndex !==
+                                    index
+                                ),
+                            })
+                          );
+
+                          setSaved(false);
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  )
+                )}
+              </div>
+
+              <button
+                className="small-add-btn"
+                type="button"
+                onClick={() => {
+                  setResume(
+                    (current) => ({
+                      ...current,
+                      achievements: [
+                        ...current.achievements,
+                        'New achievement',
+                      ],
+                    })
+                  );
+
+                  setSaved(false);
+                }}
+              >
+                <Plus size={15} />
+                Add Achievement
+              </button>
+            </div>
+          )}
+
+          {/* =====================================================
+              CUSTOM SECTIONS EDITOR
+          ===================================================== */}
+
+          {resume.customSections.map(
+            (section) =>
+              activeSection ===
+                section.id && (
+                <div
+                  className="editor-card"
+                  key={section.id}
+                >
+                  <div className="editor-card-heading">
+                    <div>
+                      <h2>
+                        {section.title}
+                      </h2>
+
+                      <p>
+                        Add your own content
+                        to this resume
+                        section.
+                      </p>
+                    </div>
+
+                    <button
+                      className="delete-item-btn"
+                      type="button"
+                      title="Remove section"
+                      onClick={() =>
+                        removeCustomSection(
+                          section.id
+                        )
+                      }
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+
+                  <div className="form-field full-width">
+                    <label
+                      htmlFor={`custom-${section.id}`}
+                    >
+                      {section.title}
+                    </label>
+
+                    <textarea
+                      id={`custom-${section.id}`}
+                      rows="8"
+                      value={
+                        section.content
+                      }
+                      onChange={(event) =>
+                        updateCustomSection(
+                          section.id,
+                          'content',
+                          event.target.value
+                        )
+                      }
+                      placeholder={`Add details for ${section.title}...`}
+                    />
+
+                    <span className="field-hint">
+                      This content will
+                      appear automatically
+                      in your resume preview.
+                    </span>
+                  </div>
+                </div>
+              )
+          )}
+        </section>
+
+        {/* =====================================================
+            PREVIEW
+        ===================================================== */}
+
+        <section
+          className={`builder-preview-panel ${
+            previewMode
+              ? 'preview-mobile-active'
+              : ''
+          }`}
+        >
+          <div className="preview-toolbar">
+            <div>
+              <span className="preview-label">
+                LIVE PREVIEW
+              </span>
+
+              <span className="preview-template-name">
+                {templateNames[
+                  selectedTemplate
+                ]}
+              </span>
+            </div>
+
+            <button
+              className="close-preview-btn"
+              type="button"
+              onClick={() =>
+                setPreviewMode(false)
+              }
+            >
+              <Edit3 size={15} />
+              Edit
+            </button>
+          </div>
+
+          <div className="resume-preview-scroll">
+            <ResumePreview
+              resume={resume}
+              selectedTemplate={
+                selectedTemplate
+              }
+            />
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+/* =====================================================
+   FORM FIELD
+===================================================== */
+
+function FormField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  type = 'text',
+}) {
+  return (
+    <div className="form-field">
+      <label>{label}</label>
+
+      <input
+        type={type}
+        value={value}
+        onChange={(event) =>
+          onChange(event.target.value)
+        }
+        placeholder={placeholder}
+      />
+    </div>
+  );
+}
+
+/* =====================================================
+   EMPTY STATE
+===================================================== */
+
+function EmptyEditorState({
+  title,
+  description,
+  buttonText,
+  onClick,
+}) {
+  return (
+    <div className="empty-editor-state">
+      <div className="empty-editor-icon">
+        <Sparkles size={20} />
+      </div>
+
+      <h3>{title}</h3>
+
+      <p>{description}</p>
+
+      <button
+        type="button"
+        onClick={onClick}
+      >
+        <Plus size={15} />
+        {buttonText}
+      </button>
+    </div>
+  );
+}
+
+/* =====================================================
+   RESUME PREVIEW
+===================================================== */
+
+export function ResumePreview({
+  resume,
+  selectedTemplate,
+}) {
+  switch (selectedTemplate) {
+    case 'professional':
+      return (
+        <ProfessionalResume
+          resume={resume}
+        />
+      );
+
+    case 'minimal':
+      return (
+        <MinimalResume
+          resume={resume}
+        />
+      );
+
+    case 'creative':
+      return (
+        <CreativeResume
+          resume={resume}
+        />
+      );
+
+    case 'executive':
+      return (
+        <ExecutiveResume
+          resume={resume}
+        />
+      );
+
+    case 'tech':
+      return (
+        <TechResume
+          resume={resume}
+        />
+      );
+
+    case 'student':
+      return <StudentResume resume={resume} />;
+
+    case 'academic':
+      return <AcademicResume resume={resume} />;
+
+    case 'developer':
+      return <DeveloperResume resume={resume} />;
+
+    case 'corporate':
+      return <CorporateResume resume={resume} />;
+
+    case 'classic':
+      return <ClassicResume resume={resume} />;
+
+    case 'elegant':
+      return <ElegantResume resume={resume} />;
+
+    case 'portfolio':
+      return <PortfolioResume resume={resume} />;
+
+    case 'ats-simple':
+      return <ATSSimpleResume resume={resume} />;
+
+    default:
+      return (
+        <ModernResume
+          resume={resume}
+        />
+      );
+  }
+}
+
+/* =====================================================
+   CONTACT
+===================================================== */
+
+function ContactLine({ resume }) {
+  return (
+    <div className="resume-contact-line">
+      {resume.personal.email && (
+        <span>
+          <Mail size={11} />
+          <span>
+            {resume.personal.email}
+          </span>
+        </span>
+      )}
+
+      {resume.personal.phone && (
+        <span>
+          <Phone size={11} />
+          <span>
+            {resume.personal.phone}
+          </span>
+        </span>
+      )}
+
+      {resume.personal.location && (
+        <span>
+          <MapPin size={11} />
+          <span>
+            {resume.personal.location}
+          </span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+function SocialLine({ resume }) {
+  return (
+    <div className="resume-social-line">
+      {resume.personal.linkedin && (
+        <span>
+          <span className="linkedin-icon">
+            in
+          </span>
+
+          <span>
+            {resume.personal.linkedin}
+          </span>
+        </span>
+      )}
+
+      {resume.personal.github && (
+        <span>
+          <span className="github-icon">
+            GH
+          </span>
+
+          <span>
+            {resume.personal.github}
+          </span>
+        </span>
+      )}
+
+      {resume.personal.website && (
+        <span>
+          <Globe size={11} />
+
+          <span>
+            {resume.personal.website}
+          </span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/* =====================================================
+   SECTION
+===================================================== */
+
+function ResumeSection({
+  title,
+  children,
+  className = '',
+}) {
+  return (
+    <section
+      className={`resume-section ${className}`}
+    >
+      <h2>{title}</h2>
+
+      <div className="resume-section-content">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/* =====================================================
+   CUSTOM RESUME SECTIONS
+===================================================== */
+
+function CustomResumeSections({
+  sections,
+}) {
+  if (
+    !sections ||
+    sections.length === 0
+  ) {
+    return null;
+  }
+
+  return (
+    <>
+      {sections.map((section) => {
+        if (!section.content?.trim()) {
+          return null;
+        }
+
+        return (
+          <ResumeSection
+            key={section.id}
+            title={section.title}
+          >
+            <p className="resume-summary">
+              {section.content}
+            </p>
+          </ResumeSection>
+        );
+      })}
+    </>
+  );
+}
+
+/* =====================================================
+   EDUCATION
+===================================================== */
+
+function EducationItems({
+  education,
+}) {
+  return (
+    <div className="resume-items">
+      {education.map((item, index) => (
+        <article
+          className="resume-item"
+          key={index}
+        >
+          <div className="resume-item-main">
+            <div className="resume-item-heading">
+              <h3>
+                {item.degree}
+              </h3>
+
+              {item.year && (
+                <span className="resume-item-date">
+                  {item.year}
+                </span>
+              )}
+            </div>
+
+            <div className="resume-item-company">
+              {item.institution}
+            </div>
+
+            {item.details && (
+              <div className="resume-item-details">
+                {item.details}
+              </div>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/* =====================================================
+   EXPERIENCE
+===================================================== */
+
+function ExperienceItems({
+  experience,
+}) {
+  return (
+    <div className="resume-items">
+      {experience.map((item, index) => (
+        <article
+          className="resume-item"
+          key={index}
+        >
+          <div className="resume-item-main">
+            <div className="resume-item-heading">
               <h3>
                 {item.role}
               </h3>
