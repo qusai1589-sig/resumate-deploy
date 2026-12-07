@@ -1,6 +1,8 @@
 import { ApiError, requireCondition } from './errors.mjs';
 
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+// Keep a generous per-object ceiling for OCR and browser uploads. Supabase's
+// bucket limit must be configured at least this high as well.
+export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function publicConfig(env) {

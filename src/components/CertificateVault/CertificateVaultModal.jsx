@@ -54,7 +54,10 @@ export default function CertificateVaultModal({
     if (!isOpen) return;
     let active = true;
     apiClient.get('/documents').then(data => {
-      if (active) setCertificates(data.documents.map(mapDocument));
+      if (active) {
+        const unique = new Map(data.documents.map(document => [document.id || document.file_path, document]));
+        setCertificates([...unique.values()].map(mapDocument));
+      }
     }).catch(error => { if (active) setError(error.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -108,8 +111,8 @@ export default function CertificateVaultModal({
   const startUploadProcess = async (files) => {
     if (!files?.length || uploadStep === 'scanning' || analyzingId) return;
     setError('');
-    if (files.length > 5 || Array.from(files).some(file => file.size > 10 * 1024 * 1024)) {
-      setError('Select at most 5 files, each no larger than 10 MB.'); return;
+    if (Array.from(files).some(file => file.size > 50 * 1024 * 1024)) {
+      setError('Each file must be no larger than 50 MB.'); return;
     }
     setUploadedFileName(Array.from(files).map(file => file.name).join(', '));
     setUploadStep('scanning'); setOcrStage(2);
@@ -439,7 +442,7 @@ export default function CertificateVaultModal({
                     </h4>
 
                     <p className="dropzone-subtext">
-                      PDF, PNG, JPG, JPEG, WebP — up to 5 files, 10 MB each
+                      PDF, PNG, JPG, JPEG, WebP — 50 MB maximum per file
                     </p>
                   </div>
 

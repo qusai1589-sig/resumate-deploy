@@ -4,7 +4,7 @@ import { createHandler } from './api.mjs';
 import { ApiError } from './errors.mjs';
 import { MAX_FILE_BYTES } from './supabase.mjs';
 
-export const MAX_MULTIPART_BYTES = 5 * MAX_FILE_BYTES + 1024 * 1024;
+export const MAX_MULTIPART_BYTES = 25 * MAX_FILE_BYTES + 2 * 1024 * 1024;
 
 function corsHeaders(origin, env) {
   const allowed = (env.FRONTEND_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000').split(',').map(value => value.trim()).filter(Boolean);
@@ -19,7 +19,7 @@ function corsHeaders(origin, env) {
 async function readBody(incoming) {
   const multipart = (incoming.headers['content-type'] || '').startsWith('multipart/form-data');
   const limit = multipart ? MAX_MULTIPART_BYTES : 64 * 1024;
-  if (Number(incoming.headers['content-length']) > limit) throw new ApiError(413, 'Request is too large. Upload at most five documents of 10 MB each.');
+  if (Number(incoming.headers['content-length']) > limit) throw new ApiError(413, multipart ? 'Request is too large. Keep each document under 50 MB.' : 'Request is too large.');
   const chunks = [];
   let length = 0;
   for await (const chunk of incoming) {

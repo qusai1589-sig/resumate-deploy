@@ -76,7 +76,7 @@ export default function CertificateSection({ onUploadCertificate }) {
                 Drop your certificate file here
               </div>
               <div className="upload-sub-text">
-                Supports PDF, PNG, or JPG (up to 10MB)
+                Supports PDF, PNG, JPG, JPEG, or WebP (up to 50 MB per file)
               </div>
               <div className="supported-badge-row">
                 <span className="supported-pill">Coursera</span>

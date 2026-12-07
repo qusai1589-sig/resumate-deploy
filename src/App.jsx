@@ -203,6 +203,11 @@ function App() {
   };
 
   const handleUseInResume = (certificate) => {
+    if (page === 'resumeBuilder') {
+      setResumeDraft(current => applyDocumentToResume(current, certificate));
+      setIsVaultOpen(false);
+      return;
+    }
     setPendingDocument(certificate);
 
     setIsVaultOpen(false);
@@ -253,7 +258,7 @@ function App() {
   if (!authReady) return <p role="status">Restoring session…</p>;
   return (
     <>
-      {session && <AIChatbot key={session.user.id} user={session.user} isOpen={isChatOpen} onToggle={() => setIsChatOpen(open => !open)} />}
+      {session && <AIChatbot key={`chat-${session.user.id}`} user={session.user} isOpen={isChatOpen} onToggle={() => setIsChatOpen(open => !open)} />}
       {authError && <p role="alert">{authError}</p>}
       {session && !['dashboard', 'resumeBuilder'].includes(page) && <div className="account-toolbar">{accountMenu}</div>}
       {/* =================================================
@@ -291,7 +296,7 @@ function App() {
           resumes={savedResumes}
           onOpenResume={openSavedResume}
           onOpenResumes={() => navigateTo('yourResumes')}
-          documentCount={documentListing?.userId === userId ? documentListing.documents.length : null}
+          documentCount={documentListing?.userId === userId ? documentListing?.documents?.length ?? null : null}
           documentError={documentError?.userId === userId ? documentError.message : ''}
           resumeScore={latestAnalysis?.userId === userId ? latestAnalysis.score : null}
         />
@@ -372,7 +377,7 @@ function App() {
           CERTIFICATE VAULT MODAL
       ================================================= */}
       {isVaultOpen && <CertificateVaultModal
-        key={session?.user.id || "guest"}
+        key={`vault-${session?.user.id || "guest"}`}
         isOpen={isVaultOpen}
         onClose={handleCloseVault}
         onUseInResume={handleUseInResume}

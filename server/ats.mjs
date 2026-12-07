@@ -1,8 +1,8 @@
 import { inspectResume } from '../src/services/atsValidation.js';
 import { ApiError, requireCondition, readJson } from './errors.mjs';
 
-const skills = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python', 'Java', 'C++', 'C#', 'SQL', 'PostgreSQL', 'MongoDB', 'HTML', 'CSS', 'Git', 'Docker', 'Kubernetes', 'AWS', 'Azure', 'Linux', 'REST API', 'CI/CD', 'Excel', 'Tableau', 'Power BI', 'Figma', 'Accounting', 'Sales', 'Marketing', 'Project Management', 'Customer Service', 'Communication', 'Leadership', 'Data Analysis', 'Machine Learning'];
-const aliases = { 'Node.js': ['nodejs', 'node.js'], 'REST API': ['rest api', 'rest apis', 'restful'], 'CI/CD': ['ci/cd', 'continuous integration'], React: ['react', 'reactjs', 'react.js'] };
+const skills = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python', 'Java', 'C++', 'C#', 'Rust', 'Ruby', 'PHP', 'Swift', 'Kotlin', 'SQL', 'PostgreSQL', 'MySQL', 'MongoDB', 'HTML', 'CSS', 'Git', 'Docker', 'Kubernetes', 'AWS', 'Azure', 'GCP', 'Linux', 'REST API', 'CI/CD', 'Excel', 'Tableau', 'Power BI', 'Figma', 'Accounting', 'Sales', 'Marketing', 'Project Management', 'Customer Service', 'Communication', 'Leadership', 'Data Analysis', 'Machine Learning', 'Salesforce', 'Cybersecurity', 'Agile', 'Scrum'];
+const aliases = { 'Node.js': ['nodejs', 'node.js'], 'REST API': ['rest api', 'rest apis', 'restful'], 'CI/CD': ['ci/cd', 'continuous integration'], React: ['react', 'reactjs', 'react.js'], GCP: ['gcp', 'google cloud platform'] };
 const stop = new Set('the and for with you your our are will have has this that from must should required preferred experience years year work working role job team company candidate skills ability strong excellent knowledge including responsibilities requirements qualification qualifications looking seeking join about benefits equal opportunity employer all any more such other their they who can in on of to a an be as is or we at by it us'.split(' '));
 const normalized = value => value.toLowerCase().replace(/[‐‑–—]/g, '-');
 function contains(text, term) {
@@ -13,7 +13,7 @@ const matches = (text, skill) => (aliases[skill] || [skill.toLowerCase()]).some(
 const percent = (count, total) => total ? Math.round(count / total * 100) : null;
 
 export function analyzeResume(resumeText, jobDescription = '', { pages = null, source = 'text' } = {}) {
-  requireCondition(typeof resumeText === 'string' && resumeText.length <= 100000, 400, 'Resume text must be at most 100,000 characters.');
+  requireCondition(typeof resumeText === 'string' && resumeText.length <= 2_000_000, 400, 'Resume text is too large to analyze.');
   requireCondition(typeof jobDescription === 'string' && jobDescription.length <= 20000, 400, 'Job description must be at most 20,000 characters.');
   const text = normalized(resumeText);
   const words = text.match(/[\p{L}\p{N}+#.]+/gu) || [];
@@ -28,15 +28,18 @@ export function analyzeResume(resumeText, jobDescription = '', { pages = null, s
   const dates = /\b(?:19|20)\d{2}\b/.test(text);
   const lines = resumeText.split(/\n+/).map(line => line.trim()).filter(Boolean);
   const achievements = resumeText.split(/\n+|(?<=[.!?])\s+/).map(line => line.trim()).filter(Boolean);
-  const actionLines = achievements.filter(line => /\b(built|developed|led|managed|created|designed|implemented|improved|increased|reduced|delivered|analyzed|automated|supported|organized|trained|resolved|launched)\b/i.test(line));
+  const actionLines = achievements.filter(line => /\b(built|developed|led|managed|created|designed|implemented|improved|increased|reduced|delivered|analyzed|automated|supported|organized|trained|resolved|launched|achieved|coordinated|negotiated|mentored|optimized|streamlined|established|evaluated|researched|maintained|authored|presented|administered|generated|secured|transformed|collaborated|facilitated|spearheaded)\b/i.test(line));
   const impactLines = actionLines.filter(line => /\d+(?:\.\d+)?\s*(?:%|percent|users|customers|clients|hours|days|million|projects|employees)|[$₹€£]\s*\d/i.test(line));
   const presentSkills = skills.filter(skill => matches(text, skill));
   const requiredSkills = jd ? skills.filter(skill => matches(jd, skill)) : [];
-  const genericTerms = [...new Set((jd.match(/[a-z][a-z-]{3,}/g) || []).filter(term => !stop.has(term) && !skills.some(skill => matches(term, skill))))].slice(0, 60);
+  const genericTerms = [...new Set((jd.match(/[a-z][a-z-]{3,}/g) || []).filter(term => !stop.has(term) && !skills.some(skill => matches(term, skill))))];
   const keywords = [...requiredSkills, ...genericTerms];
   const matchedKeywords = jd ? keywords.filter(term => matches(text, term)) : presentSkills;
+  const matchedGenericTerms = genericTerms.filter(term => matches(text, term));
   const missingKeywords = jd ? keywords.filter(term => !matches(text, term)) : [];
-  const keywordMatch = jd ? percent(matchedKeywords.length, keywords.length) : null;
+  // Skills get their own metric and weight. Keep them out of the general
+  // keyword percentage so the same evidence is not counted twice.
+  const keywordMatch = jd ? percent(matchedGenericTerms.length, genericTerms.length) : null;
   const skillsMatch = jd ? percent(requiredSkills.filter(skill => matches(text, skill)).length, requiredSkills.length) : null;
   const contentQuality = Math.round(Math.min(100, (sections.experience || sections.projects ? 20 : 0) + (dates ? 10 : 0) + Math.min(35, actionLines.length / 6 * 35) + Math.min(35, impactLines.length / Math.max(3, actionLines.length) * 35)));
   const yearRequirement = jd.match(/\b(\d{1,2})\+?\s+years?\b/);
@@ -60,7 +63,7 @@ export function analyzeResume(resumeText, jobDescription = '', { pages = null, s
   if (missingKeywords.length) { issues.push('Job-description terms are missing.'); suggestions.push({ id: suggestions.length + 1, section: 'Job relevance', title: 'Review missing job requirements', current: missingKeywords.join(', '), suggested: 'Mention these requirements only where supported by your real skills and experience; do not add skills you lack.' }); }
   if (words.length < 150 || words.length > 1200) issues.push(`Resume contains ${words.length} words; review whether it is too brief or too long.`);
   if (pages > 2) issues.push(`Resume has ${pages} pages; consider whether all content is relevant.`);
-  return { score, matchLabel: score >= 80 ? 'Strong' : score >= 60 ? 'Needs some improvement' : 'Needs improvement', ...metrics, matchedKeywords, missingKeywords, strengths, issues, suggestions, weights: Object.fromEntries(usable.map(([key, weight]) => [key, Math.round(weight / usable.reduce((sum, [, w]) => sum + w, 0) * 100)])), summary: `${jd ? 'Job-specific match estimate' : 'General resume readiness estimate'}. Based on readable text, section structure and achievement evidence. Formatting measures text readability, not visual layout. Employer ATS rules differ; this is not a hiring prediction.${!jd ? ' Add a job description to measure keyword and skills matching.' : ''}`, wordCount: words.length, pages, source, documentType: 'resume', validation: { sectionCount: validation.sectionCount, sections }, methodologyVersion: 2 };
+  return { score, matchLabel: score >= 80 ? 'Strong' : score >= 60 ? 'Needs some improvement' : 'Needs improvement', ...metrics, matchedKeywords, missingKeywords, strengths, issues, suggestions, weights: Object.fromEntries(usable.map(([key, weight]) => [key, Math.round(weight / usable.reduce((sum, [, w]) => sum + w, 0) * 100)])), summary: `${jd ? 'Job-specific match estimate' : 'General resume readiness estimate'}. Based on readable text, section structure and achievement evidence. Skills and general job terms are scored separately to avoid double-counting. Formatting measures text readability, not visual layout. Employer ATS rules differ; this is not a hiring prediction.${!jd ? ' Add a job description to measure keyword and skills matching.' : ''}`, wordCount: words.length, pages, source, documentType: 'resume', validation: { sectionCount: validation.sectionCount, sections }, methodologyVersion: 3 };
 }
 
 export async function analyzeRequest(request) {
@@ -69,10 +72,10 @@ export async function analyzeRequest(request) {
     return analyzeResume(data.resumeText, data.jobDescription);
   }
   requireCondition((request.headers.get('content-type') || '').includes('multipart/form-data'), 415, 'Upload a PDF, DOCX or TXT resume.');
-  requireCondition(Number(request.headers.get('content-length') || 0) <= 11 * 1024 * 1024, 413, 'Resume must be at most 10 MB.');
+  requireCondition(Number(request.headers.get('content-length') || 0) <= 51 * 1024 * 1024, 413, 'Resume must be at most 50 MB.');
   const form = await request.formData();
   const file = form.get('resume');
-  requireCondition(file && typeof file.arrayBuffer === 'function' && file.size > 0 && file.size <= 10 * 1024 * 1024, 400, 'Select a nonempty resume no larger than 10 MB.');
+  requireCondition(file && typeof file.arrayBuffer === 'function' && file.size > 0 && file.size <= 50 * 1024 * 1024, 400, 'Select a nonempty resume no larger than 50 MB.');
   const bytes = Buffer.from(await file.arrayBuffer());
   const extension = file.name.toLowerCase().split('.').pop();
   let text, pages = null;
@@ -84,7 +87,6 @@ export async function analyzeRequest(request) {
     try {
       document = await task.promise;
       pages = document.numPages;
-      requireCondition(pages <= 10, 400, 'Upload a resume with at most 10 pages.');
       const parts = [];
       for (let page = 1; page <= pages; page++) {
         const content = await (await document.getPage(page)).getTextContent();

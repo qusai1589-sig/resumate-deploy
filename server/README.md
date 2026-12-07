@@ -22,7 +22,7 @@ package/deployment metadata is retained under `legacy/standalone-node/`.
 See [DEPLOYMENT.md](../DEPLOYMENT.md) for the single-project Vercel setup.
 
 ATS analysis: authenticated `POST /api/ats/analyze` accepts multipart fields
-`resume` (PDF/DOCX/TXT, max 10 MB, max 10 PDF pages) and `jobDescription`, or JSON
+`resume` (PDF/DOCX/TXT, max 50 MB; all readable PDF pages are analyzed) and `jobDescription`, or JSON
 `resumeText` and `jobDescription`. Documents are parsed locally and not stored or
 sent to an AI provider. Scanned PDFs are rejected rather than assigned a score.
 General readiness weights content evidence 55% and readable structure 45%.

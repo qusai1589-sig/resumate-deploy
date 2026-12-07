@@ -32,7 +32,7 @@ Document images and PDFs are read directly by Gemini vision on the server.
 This replaces native PaddleOCR/PDF conversion dependencies in the deployed app.
 Groq, OpenRouter and Gemini can generate the combined factual summary.
 Original documents and extraction caches remain private in Supabase Storage.
-Uploads up to 10 MB go directly to owner-protected Supabase storage, then the API
+Uploads up to 50 MB per file go directly to owner-protected Supabase storage, then the API
 validates their signed upload tickets, file signatures, sizes and ownership.
 Downloads use authenticated owner checks followed by 60-second signed URLs.
 

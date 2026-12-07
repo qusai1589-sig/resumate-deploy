@@ -71,12 +71,12 @@ async function extractRecord(record, owner, supabase, env, fetcher) {
 }
 
 async function prepareUpload(data, owner, supabase, env) {
-  requireCondition(Array.isArray(data.files) && data.files.length >= 1 && data.files.length <= 5, 400, 'Select between 1 and 5 documents.');
+  requireCondition(Array.isArray(data.files) && data.files.length >= 1, 400, 'Select at least one document.');
   const files = data.files.map(file => {
     const name = typeof file?.file_name === 'string' ? file.file_name.split(/[\\/]/).pop().trim() : '';
     const extension = name.toLowerCase().split('.').pop();
     requireCondition(name && name.length <= 255 && ![...name].some(character => character.charCodeAt(0) < 32) && fileTypes[extension], 400, 'Only PDF, PNG, JPG, JPEG, and WebP documents are supported.');
-    requireCondition(Number.isInteger(file.file_size_bytes) && file.file_size_bytes > 0 && file.file_size_bytes <= MAX_FILE_BYTES, 400, 'Each document must be nonempty and no larger than 10 MB.');
+    requireCondition(Number.isInteger(file.file_size_bytes) && file.file_size_bytes > 0 && file.file_size_bytes <= MAX_FILE_BYTES, 400, 'Each document must be nonempty and no larger than 50 MB.');
     const file_path = `${owner.id}/${randomUUID().replaceAll('-', '')}.${extension}`;
     const payload = { user_id: owner.id, file_name: name, file_path, file_size_bytes: file.file_size_bytes, mime_type: fileTypes[extension], expires_at: Date.now() + 30 * 60 * 1000 };
     return { ticket: issueTicket(payload, env), mime_type: payload.mime_type, upload_url: `${supabase.config.url}${objectPath(file_path)}` };
@@ -85,7 +85,7 @@ async function prepareUpload(data, owner, supabase, env) {
 }
 
 async function finalizeUpload(data, owner, supabase, env, fetcher) {
-  requireCondition(Array.isArray(data.files) && data.files.length >= 1 && data.files.length <= 5, 400, 'Select between 1 and 5 documents.');
+  requireCondition(Array.isArray(data.files) && data.files.length >= 1, 400, 'Select at least one document.');
   // Validate every ticket before accessing storage or invoking AI.
   const tickets = data.files.map(file => readTicket(file?.ticket, owner, env));
   requireCondition(new Set(tickets.map(item => item.file_path)).size === tickets.length, 400, 'Select different documents.');
@@ -132,12 +132,12 @@ async function multipartUpload(request, owner, supabase, env, fetcher) {
   try { form = await request.formData(); }
   catch { throw new ApiError(400, 'Invalid multipart upload.'); }
   const files = form.getAll('files');
-  requireCondition(files.length >= 1 && files.length <= 5 && files.every(file => typeof file?.arrayBuffer === 'function'), 400, 'Select between 1 and 5 documents.');
+  requireCondition(files.length >= 1 && files.every(file => typeof file?.arrayBuffer === 'function'), 400, 'Select at least one document.');
   const results = [];
   for (const file of files) {
     const filename = typeof file.name === 'string' ? file.name.split(/[\\/]/).pop() : '';
     try {
-      requireCondition(file.size > 0 && file.size <= MAX_FILE_BYTES, 400, 'Each document must be nonempty and no larger than 10 MB.');
+      requireCondition(file.size > 0 && file.size <= MAX_FILE_BYTES, 400, 'Each document must be nonempty and no larger than 50 MB.');
       const bytes = Buffer.from(await file.arrayBuffer());
       const detected = detectFileType(filename, bytes);
       const prepared = await prepareUpload({ files: [{ file_name: filename, file_size_bytes: bytes.length }] }, owner, supabase, env);

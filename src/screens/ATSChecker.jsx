@@ -60,8 +60,8 @@ export default function ATSChecker({
       return;
     }
 
-    if (!/\.(pdf|docx|txt)$/i.test(file.name) || file.size > 10 * 1024 * 1024 || !file.size) {
-      setError('Choose a nonempty PDF, DOCX or TXT file, up to 10 MB.');
+    if (!/\.(pdf|docx|txt)$/i.test(file.name) || file.size > 50 * 1024 * 1024 || !file.size) {
+      setError('Choose a nonempty PDF, DOCX or TXT file, up to 50 MB.');
       return;
     }
     setError('');
@@ -118,7 +118,7 @@ export default function ATSChecker({
         body.append('jobDescription', jobDescription);
       }
       const result = await apiClient.post('/ats/analyze', body);
-      if (result.documentType !== 'resume' || result.methodologyVersion !== 2 || !Number.isFinite(result.score) || result.score < 0 || result.score > 100) {
+      if (result.documentType !== 'resume' || result.methodologyVersion !== 3 || !Number.isFinite(result.score) || result.score < 0 || result.score > 100) {
         throw new Error('The deployed ATS service is outdated or returned an invalid result. Deploy the latest frontend and backend together.');
       }
       setAnalysisProgress(100);
@@ -228,7 +228,7 @@ export default function ATSChecker({
                   <h2>Upload Your Resume</h2>
 
                   <p>
-                    Resumes only: PDF, DOCX or TXT (up to 10 MB). Other documents will be rejected.
+                    Resumes only: PDF, DOCX or TXT (up to 50 MB). Other documents will be rejected.
                   </p>
                 </div>
 

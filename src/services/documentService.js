@@ -3,6 +3,7 @@ import { getAuthClient } from './authService';
 import { hasResumeFacts } from './documentResume';
 
 const extractions = new Map();
+const uniqueDocuments = documents => [...new Map(documents.map(document => [document.id || document.file_path, document])).values()];
 async function ownerId() {
   const client = await getAuthClient();
   const { data, error } = await client.auth.getSession();
@@ -37,8 +38,8 @@ export function normalizeExtraction(result) {
 
 export async function uploadDocuments(files) {
   const selected = Array.from(files || []);
-  if (!selected.length || selected.length > 5) throw new Error('Select between 1 and 5 documents.');
-  if (selected.some(file => file.size > 10 * 1024 * 1024)) throw new Error('Each document must be no larger than 10 MB.');
+  if (!selected.length) throw new Error('Select at least one document.');
+  if (selected.some(file => file.size > 50 * 1024 * 1024)) throw new Error('Each document must be no larger than 50 MB.');
   const owner = await ownerId();
   const form = new FormData(); selected.forEach(file => form.append('files', file));
   const response = await apiClient.post('/upload', form);
@@ -51,7 +52,7 @@ export async function uploadDocuments(files) {
     listing = { documents: saved };
   }
   if (await ownerId() !== owner) throw new Error('Your account changed during the upload. Open your vault to continue.');
-  const documents = listing.documents.map(document => {
+  const documents = uniqueDocuments(listing.documents).map(document => {
     const extraction = processed.find(item => item.storage_path === document.file_path);
     if (!extraction) return document;
     extractions.set(`${owner}/${document.id}`, extraction);
@@ -65,7 +66,7 @@ export async function uploadDocuments(files) {
     }
   }
   if (processed.length && uploaded.length !== processed.length) throw new Error('The upload was saved but could not be located in the vault. Refresh the vault and try again.');
-  return { documents, uploaded,
+  return { documents: uniqueDocuments(documents), uploaded: uniqueDocuments(uploaded),
     failures: (response.results || []).filter(item => !item.success) };
 }
 
